@@ -31,6 +31,15 @@ namespace ShanHe.ThreeD
                     (Mathf.Abs(delta.x)<46*s && delta.y>=14*s && delta.y<37*s)))
                 { best=delta.sqrMagnitude;nearest=pair.Key; }
             }
+            // The outside files can be well beyond the centre label when zoomed in.
+            if(nearest==null)
+                foreach(var pair in ranks)
+                    for(int i=0;i<pair.Value.count;i++)
+                    {
+                        var p=camera.WorldToScreenPoint(pair.Value.figures[i].root.position+Vector3.up*.5f);
+                        float d=((Vector2)p-pixel).sqrMagnitude;
+                        if(p.z>0&&d<best&&d<144){best=d;nearest=pair.Key;}
+                    }
             if(nearest!=null)
             {
                 if(!SelectArmy(nearest,additive)&&!additive)Deselect();
@@ -166,6 +175,8 @@ namespace ShanHe.ThreeD
                 GUI.DrawTexture(Box(new Vector2(start.x/scale,h-start.y/scale),new Vector2(p.x/scale,h-p.y/scale)),Texture2D.whiteTexture);
                 GUI.color=saved;
             }
+            if(current.group.Count>=2&&GUI.Button(new Rect(360,24,110,32),"選取編隊 "+current.group.Count,button))
+                SelectGroup();
             if(selected.Count==0){confirm=null;return;}
             foreach(string id in selected)
             {
@@ -186,8 +197,8 @@ namespace ShanHe.ThreeD
             }
             GUI.color=saved;
             float left=w-274;
-            GUI.DrawTexture(new Rect(left,17,256,309),panel);
-            GUI.Label(new Rect(left+14,25,232,25),"軍團  /  代理模型",label);
+            GUI.DrawTexture(new Rect(left,17,256,421),panel);
+            GUI.Label(new Rect(left+14,25,232,25),FormationHeader(),label);
             GUI.Label(new Rect(left+14,52,233,136),Summary(),label);
             var target=Target(selected.First());
             string info=target.HasValue?"目標 "+target+" · 行軍中":"右鍵指定目標";
@@ -210,7 +221,15 @@ namespace ShanHe.ThreeD
                 }
             }
             else confirm=null;
-            GUI.Label(new Rect(left+14,294,226,22),"多選為平均士氣、合計兵力及糧食",small);
+            GUI.Label(new Rect(left+14,292,230,23),FormationStatus(),small);
+            for(int i=1;i<=4;i++)
+                if(GUI.Button(new Rect(left+12+(i-1)*59,318,55,28),Shapes[i],button))
+                    ChooseFormation((Formation)i);
+            if(GUI.Button(new Rect(left+12,352,112,28),"編入所選",button))
+                notice=GroupSelection()?null:"請選擇 2 至 5 軍";
+            if(GUI.Button(new Rect(left+132,352,112,28),"解除編隊",button))Ungroup();
+            GUI.Label(new Rect(left+14,385,232,22),"編入會取代原成員 · 變陣僅套用所選",small);
+            GUI.Label(new Rect(left+14,405,232,22),"代理小隊 · 多選顯示平均士氣和總糧",small);
         }
     }
 }

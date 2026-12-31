@@ -5,7 +5,7 @@ namespace ShanHe.ThreeD
 {
     public enum UnitType { ShieldInfantry, SpearInfantry, Archer, Cavalry }
     public enum ArmyState { Idle, Moving, Fighting, Retreating, Occupying, Defending, Disbanded }
-    public enum Formation { Unspecified }
+    public enum Formation { Unspecified, Line, Column, Square, Loose }
 
     // V1 roster order within each faction. Never derive IDs from display names.
     public static class GeneralRoster
@@ -56,6 +56,7 @@ namespace ShanHe.ThreeD
         public long createdAt;
         public ArmyState state;
         public Formation formation;
+        [NonSerialized] public FormationPlan plan;
         public UnitComposition units;
         public ArmyRecord Copy() => (ArmyRecord)MemberwiseClone();
     }
@@ -74,6 +75,7 @@ namespace ShanHe.ThreeD
         public Vector2Int Position { get; }
         public ArmyState ArmyState { get; }
         public Formation Formation { get; }
+        public FormationPlan Layout { get; }
         public long CreatedAt { get; }
 
         internal ArmyData(ArmyRecord a)
@@ -89,6 +91,7 @@ namespace ShanHe.ThreeD
             Position = new Vector2Int(a.q, a.r);
             ArmyState = a.state;
             Formation = a.formation;
+            Layout = a.plan;
             CreatedAt = a.createdAt;
         }
     }

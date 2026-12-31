@@ -53,6 +53,8 @@ namespace ShanHe.ThreeD
                 }
                 if(!continuous){Debug.LogWarning("No continuous deck for "+a+" "+b);continue;}
                 ports[a]=points[0];ports[b]=points[points.Length-1];
+                floors[a]=colliders;
+                widths[a]=colliders.Min(c=>c.bounds.size.z);
                 decks[(a,b)]=points;decks[(b,a)]=points.Reverse().ToArray();
                 finder.Link(a,b);
             }

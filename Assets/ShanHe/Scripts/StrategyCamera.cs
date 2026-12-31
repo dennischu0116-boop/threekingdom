@@ -30,7 +30,7 @@ namespace ShanHe.ThreeD
         internal bool OverUI(Vector2 p)
         {
             float y=(Screen.height-p.y)/HudScale;
-            return Armies?.Drafting==true||y<82||p.y<45||(p.x>Screen.width-284*HudScale&&y<335)
+            return Armies?.Drafting==true||y<82||p.y<45||(p.x>Screen.width-284*HudScale&&y<(Armies?.SelectionCount>0?441:335))
                 ||(Placement!=null&&Placement.OverUI(new Vector2(p.x/HudScale,y)));
         }
         void Update()

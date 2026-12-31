@@ -20,6 +20,8 @@ namespace ShanHe.ThreeD
                 Check(Active(current).All(a=>Entity(a.ArmyID) &&
                     Entity(a.ArmyID).transform.position==(current.paths.TryGetValue(a.ArmyID,out var m)
                         ?Surface(m.Here,m.Next,m.progress):Node(a.Position))+Lift),"reloaded IDs and positions match");
+                Check(Local.GetPlayerArmies().Any(a=>a.Layout.battle==Formation.Loose &&
+                    a.Layout.active==Formation.Column && ranks[a.ArmyID].count>0),"reload restores march and battle preference");
                 Check(Local.GetPlayerArmies().Any(a=>Target(a.ArmyID).HasValue),"reload retains orders");
                 return;
             }
@@ -82,6 +84,7 @@ namespace ShanHe.ThreeD
             Sync();
             Check(!Entity(one)&&Count==4&&selected.Count==0&&Summary()=="","disband clears selection and UI");
             SelectArmy(two);
+            Check(ChooseFormation(Formation.Loose),"select loose before reload");
             Check(IssueMoveCommand(own[0].Position)==null,"released position target");
             var newHex=map.Placement.Territory.Coordinates.First(c=>Clear(c)&&!Occupied(c)&&c!=own[0].Position);
             Local.UpdatePosition(next,newHex);

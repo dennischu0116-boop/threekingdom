@@ -11,7 +11,9 @@ public static class ArmyPlayTests
 {
     const string Key="ShanHe.Phase2.Play";
     const string Scene="Assets/ShanHe/Scenes/RiverPass.unity";
-    static int phase, earliest;
+    static int phase, earliest, measuredFrame;
+    static double measuredAt;
+    static string FormationFile => Path.Combine(Application.dataPath,"../Library/Formation.txt");
     static string Output => Path.Combine(Application.dataPath,"../Library/ArmyPlay.txt");
     public static void Run()
     {
@@ -38,6 +40,16 @@ public static class ArmyPlayTests
         try
         {
             var map=UnityEngine.Object.FindAnyObjectByType<MapInteraction>();
+            if(phase==3)
+            {
+                int frames=Time.frameCount-measuredFrame;
+                if(frames<60)return;
+                double seconds=Time.realtimeSinceStartupAsDouble-measuredAt;
+                File.AppendAllText(FormationFile,$"FPS frames {frames} seconds {seconds:F3} fps {frames/seconds:F2} "+map.Armies.ProfileReport()+"\n");
+                SessionState.SetBool(Key,false);
+                EditorApplication.Exit(0);
+                return;
+            }
             if(phase==0)
             {
                 PlacementTests.Run();
@@ -52,8 +64,10 @@ public static class ArmyPlayTests
             }
             if(phase==3)
             {
-                SessionState.SetBool(Key,false);
-                EditorApplication.Exit(0);
+                File.WriteAllText(FormationFile,"");
+                map.Armies.CheckFormations(line=>File.AppendAllText(FormationFile,line+"\n"));
+                measuredFrame=Time.frameCount;
+                measuredAt=Time.realtimeSinceStartupAsDouble;
                 return;
             }
             earliest=Time.frameCount+15;

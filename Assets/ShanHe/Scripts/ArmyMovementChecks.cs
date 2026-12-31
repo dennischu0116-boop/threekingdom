@@ -85,7 +85,7 @@ namespace ShanHe.ThreeD
             }
             void Tick(float delta)
             {
-                Advance(delta);Sync();
+                Advance(delta);Sync();InspectRanks();
                 for(int i=0;i<ids.Length;i++)
                     for(int j=0;j<i;j++)
                     {

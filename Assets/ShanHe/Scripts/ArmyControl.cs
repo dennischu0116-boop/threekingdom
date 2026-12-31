@@ -14,6 +14,7 @@ namespace ShanHe.ThreeD
         {
             public ArmyManager local, opponent;
             public long issued;
+            public readonly HashSet<string> group=new HashSet<string>();
             public readonly Dictionary<string,March> paths=new Dictionary<string,March>();
             public readonly Dictionary<string,Vector2Int> orders = new Dictionary<string,Vector2Int>();
         }
@@ -153,6 +154,7 @@ namespace ShanHe.ThreeD
             {
                 Object.Destroy(entities[id]);
                 entities.Remove(id);
+                Unbind(id);
                 selected.Remove(id);
                 Finish(id);
                 if(lines.Remove(id,out var oldLine))Object.Destroy(oldLine.gameObject);
@@ -172,6 +174,7 @@ namespace ShanHe.ThreeD
                     obj.GetComponent<Renderer>().SetPropertyBlock(tint);
                     entities[a.ArmyID]=obj;
                 }
+                Bind(a);
                 if(current.paths.TryGetValue(a.ArmyID,out var march))
                 {
                     if(march.Here==a.Position && (march.paused || a.ArmyState==ArmyState.Moving))
@@ -186,6 +189,7 @@ namespace ShanHe.ThreeD
             }
             localRevision=Local.Revision;
             otherRevision=current.opponent.Revision;
+            UpdateRanks(0);
         }
 
         public void Deselect() {selected.Clear();notice=confirm=null;}

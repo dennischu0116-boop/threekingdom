@@ -250,6 +250,32 @@ namespace ShanHe.ThreeD
 
         void Advance(float dt)
         {
+            AdvanceCenter(dt);
+#if UNITY_EDITOR
+            if(checkRanks){Measure(dt);return;}
+#endif
+            UpdateRanks(dt);
+        }
+
+        bool RanksBlocked(string id,Hex from,Hex to)
+        {
+            if(!ranks.TryGetValue(id,out var mine))return false;
+            Vector3 a=Node(from),edge=Node(to)-a;
+            edge.y=0;
+            foreach(var other in ranks.Values)
+            {
+                if(other==mine)continue;
+                var delta=other.center-a;
+                delta.y=0;
+                var gap=delta-edge*Mathf.Clamp01(Vector3.Dot(delta,edge)/edge.sqrMagnitude);
+                float required=mine.extent+other.extent;
+                if(gap.sqrMagnitude<required*required)return true;
+            }
+            return false;
+        }
+
+        void AdvanceCenter(float dt)
+        {
             if(Drafting||current.paths.Count==0)return;
             movers.Clear();
             foreach(var pair in current.paths)if(!pair.Value.paused)movers.Add(pair.Key);
@@ -287,7 +313,7 @@ namespace ShanHe.ThreeD
                     }
                     continue;
                 }
-                if(m.progress==0 && (Busy(id,m.Next)||ExitNeeded(m)))
+                if(m.progress==0 && (Busy(id,m.Next)||ExitNeeded(m)||RanksBlocked(id,m.Here,m.Next)))
                 {
                     if(m.wait==0)waits++;
                     m.wait+=dt;

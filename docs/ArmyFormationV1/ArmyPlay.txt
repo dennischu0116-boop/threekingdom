@@ -1,0 +1,33 @@
+PASS invalid draft leaves no entities
+PASS deploy both sides
+PASS unique positions
+PASS legal spawn P1 (8, 6)
+PASS legal spawn P1 (9, 8)
+PASS legal spawn P2 (2, 0)
+PASS legal spawn P2 (-2, 3)
+PASS duplicate deployment blocked
+PASS building overlap rejected
+PASS both initial armies on screen
+PASS projected single click
+PASS additive click
+PASS enemy rejected
+PASS empty clears
+PASS reverse drag box and group UI
+PASS off map and occupied targets rejected
+PASS group rejection atomic
+PASS group command recorded without movement
+PASS cancel
+PASS UI rejects ground command
+PASS single terrain ray command
+PASS stop
+PASS live single UI
+PASS invalid recruit rejected
+PASS single reserve spawn
+PASS disband clears selection and UI
+PASS select loose before reload
+PASS released position target
+PASS manager to entity position
+PASS scene reload restores exact entity count
+PASS reloaded IDs and positions match
+PASS reload restores march and battle preference
+PASS reload retains orders

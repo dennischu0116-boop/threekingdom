@@ -110,7 +110,7 @@ namespace ShanHe.ThreeD
                 id = id, player = player, faction = faction, general = general, name = name,
                 units = units, morale = MaxMorale, q = position.x, r = position.y,
                 createdAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-                state = ArmyState.Idle, formation = Formation.Unspecified
+                state = ArmyState.Idle, formation = Formation.Square, plan = FormationPlan.Default
             };
         }
 
@@ -134,7 +134,7 @@ namespace ShanHe.ThreeD
                 guid.ToString("N") != a.id || (!replacing && records.ContainsKey(a.id))) return "Invalid or duplicate army ID";
             if (a.player != player || a.faction != faction || !Owns(a.general)) return "Invalid player, faction or commander";
             if (string.IsNullOrWhiteSpace(a.name) || a.createdAt <= 0) return "Missing name or creation time";
-            if (!Enum.IsDefined(typeof(ArmyState), a.state) || a.formation != Formation.Unspecified) return "Invalid state or formation";
+            if (!Enum.IsDefined(typeof(ArmyState), a.state) || !a.plan.Valid || a.formation != a.plan.active) return "Invalid state or formation";
             if (a.morale < 0 || a.morale > MaxMorale) return "Morale outside 0-100";
             if (a.food < 0) return "Negative food";
             var u = a.units;
@@ -175,6 +175,17 @@ namespace ShanHe.ThreeD
             });
         }
 
+        public string SetFormation(string id, FormationPlan plan)
+        {
+            if (id == null || !armies.TryGetValue(id, out var record) || record.state == ArmyState.Disbanded)
+                return "Army not active";
+            if (!plan.Valid) return "Invalid formation";
+            // Pose changes do not invalidate the hex or trigger a scene respawn.
+            record.plan = plan;
+            record.formation = plan.active;
+            return null;
+        }
+
         public string UpdateSoldiers(string id, UnitComposition units) => Change(id, a => a.units = units);
         public string UpdateMorale(string id, int value) => Change(id, a => a.morale = value);
         public string UpdateFood(string id, int value) => Change(id, a => a.food = value);
@@ -199,20 +210,26 @@ namespace ShanHe.ThreeD
         }
 
         [Serializable]
-        sealed class LossSnapshot : Snapshot
+        class LossSnapshot : Snapshot
         {
             public int[] lost;
+        }
+
+        [Serializable]
+        sealed class FormationSnapshot : LossSnapshot
+        {
+            public FormationPlan[] plans;
         }
 
         internal string Save()
         {
             if (!started) return null;
-            Snapshot s = eliminated.Count == 0 ? new Snapshot { version = 1 }
-                : new LossSnapshot { version = 2, lost = eliminated.OrderBy(g => g).ToArray() };
+            var s = new FormationSnapshot { version = 3, lost = eliminated.OrderBy(g => g).ToArray() };
             s.player = player;
             s.faction = faction;
             s.selection = selected;
             s.records = armies.Values.OrderBy(a => a.id, StringComparer.Ordinal).ToArray();
+            s.plans = s.records.Select(a => a.plan).ToArray();
             return JsonUtility.ToJson(s);
         }
 
@@ -223,16 +240,28 @@ namespace ShanHe.ThreeD
             try
             {
                 s = JsonUtility.FromJson<Snapshot>(json);
-                if (s?.version == 2) s = JsonUtility.FromJson<LossSnapshot>(json);
+                if (s?.version == 3) s = JsonUtility.FromJson<FormationSnapshot>(json);
+                else if (s?.version == 2) s = JsonUtility.FromJson<LossSnapshot>(json);
             }
             catch (ArgumentException) { return "Malformed save"; }
             // Accept only our exact wire format. JsonUtility otherwise tolerates missing fields and coerces numbers.
-            if (s == null || (s.version != 1 && s.version != 2) || s.player != player || s.faction != faction ||
+            if (s == null || (s.version < 1 || s.version > 3) || s.player != player || s.faction != faction ||
                 s.selection == null || !selected.SequenceEqual(s.selection) || s.records == null ||
                 s.records.Length < slots.Length || JsonUtility.ToJson(s) != json) return "Invalid save format or roster";
             var draft = new Dictionary<string, ArmyRecord>();
-            foreach (var a in s.records)
+            var plans = (s as FormationSnapshot)?.plans;
+            if (s.version == 3 && plans?.Length != s.records.Length) return "Missing formation settings";
+            for (int index = 0; index < s.records.Length; index++)
             {
+                var a = s.records[index];
+                if (a == null) return "Missing army";
+                if (plans != null) a.plan = plans[index];
+                else
+                {
+                    if (a.formation != Formation.Unspecified) return "Invalid legacy formation";
+                    a.plan = FormationPlan.Default;
+                    a.formation = a.plan.active;
+                }
                 string error = Validate(a, draft);
                 if (error != null) return error;
                 if (usedElsewhere(a.id)) return "Duplicate ID in match";
@@ -241,7 +270,7 @@ namespace ShanHe.ThreeD
             var lost = new HashSet<int>();
             if (s is LossSnapshot v2)
             {
-                if (v2.lost == null || v2.lost.Length == 0) return "Missing eliminated commanders";
+                if (v2.lost == null || (s.version == 2 && v2.lost.Length == 0)) return "Missing eliminated commanders";
                 foreach (int g in v2.lost)
                     if (!lost.Add(g) || !draft.Values.Any(a => a.general == g) ||
                         draft.Values.Any(a => a.general == g && a.state != ArmyState.Disbanded))

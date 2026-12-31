@@ -38,7 +38,7 @@ namespace ShanHe.ThreeD
                 }
             }
         }
-        void OnDestroy(){Placement?.Dispose();if(panel)Destroy(panel);}
+        void OnDestroy(){Armies?.ReleaseModels();Placement?.Dispose();if(panel)Destroy(panel);}
         void LateUpdate()
         {
             if(Input.GetKeyDown(KeyCode.G))hexGrid.SetActive(!hexGrid.activeSelf);
