@@ -46,6 +46,12 @@ public static class ArmyPlayTests
             else map.Armies.CheckScene(line=>File.AppendAllText(Output,line+"\n"),phase==2);
             if(phase++==2)
             {
+                string file=Path.Combine(Application.dataPath,"../Library/Movement.txt");
+                File.WriteAllText(file,"");
+                map.Armies.TestMovement(line=>File.AppendAllText(file,line+"\n"));
+            }
+            if(phase==3)
+            {
                 SessionState.SetBool(Key,false);
                 EditorApplication.Exit(0);
                 return;

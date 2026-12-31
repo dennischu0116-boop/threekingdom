@@ -58,6 +58,7 @@ namespace ShanHe.ThreeD
         public bool Pointer(bool blocked)
         {
             Sync();
+            Advance(Time.deltaTime);
             if(Drafting)return true;
             if(map.Placement.Placing)
             {
@@ -166,16 +167,38 @@ namespace ShanHe.ThreeD
                 GUI.color=saved;
             }
             if(selected.Count==0){confirm=null;return;}
+            foreach(string id in selected)
+            {
+                if(!current.paths.TryGetValue(id,out var m)||m.paused)continue;
+                var point=camera.WorldToScreenPoint(Node(m.goal));
+                if(point.z<=0||map.strategyCamera.OverUI(point))continue;
+                GUI.color=Color.cyan;
+                GUI.Label(new Rect(point.x/scale-45,h-point.y/scale-12,90,24),"◎ "+m.goal,tag);
+            }
+            if(rejected.HasValue && Territory.At(rejected.Value)!=null)
+            {
+                var point=camera.WorldToScreenPoint(Node(rejected.Value));
+                if(point.z>0&&!map.strategyCamera.OverUI(point))
+                {
+                    GUI.color=Color.red;
+                    GUI.Label(new Rect(point.x/scale-24,h-point.y/scale-12,48,24),"×",tag);
+                }
+            }
+            GUI.color=saved;
             float left=w-274;
             GUI.DrawTexture(new Rect(left,17,256,309),panel);
             GUI.Label(new Rect(left+14,25,232,25),"軍團  /  代理模型",label);
             GUI.Label(new Rect(left+14,52,233,136),Summary(),label);
             var target=Target(selected.First());
-            string info=target.HasValue?"目標 "+target+" · 尚未行軍":"右鍵指定目標 · 不執行行軍";
-            if(selected.Any(id=>Target(id)!=target))info="多個目標 · 尚未行軍";
+            string info=target.HasValue?"目標 "+target+" · 行軍中":"右鍵指定目標";
+            if(selected.Any(id=>Target(id)!=target))info="多個目標";
             GUI.Label(new Rect(left+14,190,230,25),notice??info,small);
             if(GUI.Button(new Rect(left+12,218,112,30),"取消命令",button))CancelCommand();
-            if(GUI.Button(new Rect(left+132,218,112,30),"停止",button))StopCommand();
+            bool paused=selected.Any(id=>current.paths.TryGetValue(id,out var m)&&m.paused);
+            if(GUI.Button(new Rect(left+132,218,112,30),paused?"繼續":"停止",button))
+            {
+                if(paused)ResumeCommand();else StopCommand();
+            }
             if(GUI.Button(new Rect(left+12,257,112,30),"定位",button))Focus(Local.GetArmy(selected.First()).Value);
             if(selected.Count==1)
             {

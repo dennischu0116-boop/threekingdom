@@ -13,6 +13,8 @@ namespace ShanHe.ThreeD
         sealed class Session
         {
             public ArmyManager local, opponent;
+            public long issued;
+            public readonly Dictionary<string,March> paths=new Dictionary<string,March>();
             public readonly Dictionary<string,Vector2Int> orders = new Dictionary<string,Vector2Int>();
         }
         static Session current;
@@ -41,6 +43,7 @@ namespace ShanHe.ThreeD
             this.profile=profile;
             camera=map.strategyCamera.GetComponent<Camera>();
             land=new RiverPassTerrain(profile,map.terrain);
+            InitNavigation();
             map.Placement.Manager.HasArmy=Occupied;
             Sync();
         }
@@ -48,7 +51,7 @@ namespace ShanHe.ThreeD
         static IEnumerable<ArmyData> Active(Session s) =>
             s.local.GetPlayerArmies().Concat(s.opponent.GetPlayerArmies());
 
-        bool Occupied(Vector2Int h) => current!=null && Active(current).Any(a=>a.Position==h);
+        bool Occupied(Vector2Int h) => Taken(h);
 
         Vector3 Ground(Vector2Int h)
         {
@@ -125,7 +128,7 @@ namespace ShanHe.ThreeD
             bool own=player==profile.playerId;
             var manager=own?Local:current.opponent;
             if(!manager.Reserves().Contains(general) || units.Total<=0)return "預備武將或兵力無效";
-            if(Active(current).Any(a=>!Entity(a.ArmyID)||!Clear(a.Position)))return "現有部署無效";
+            if(Active(current).Any(a=>!Entity(a.ArmyID)||!Stand(a.Position)))return "現有部署無效";
             var sites=Sites(own?0:1,GeneralRoster.Faction(general),1);
             if(sites.Length==0)return "沒有合法部署點";
             string error=manager.CreateArmy(general,GeneralRoster.Name(general),units,sites[0],out id);
@@ -141,7 +144,7 @@ namespace ShanHe.ThreeD
             var cells=new HashSet<Vector2Int>();
             var ids=new HashSet<string>();
             foreach(var a in all)
-                if(!ids.Add(a.ArmyID)|| !cells.Add(a.Position)|| !Clear(a.Position))
+                if(!ids.Add(a.ArmyID)|| !cells.Add(a.Position)|| !Stand(a.Position))
                 {
                     notice="軍團座標重疊或不可部署";
                     return;
@@ -151,7 +154,8 @@ namespace ShanHe.ThreeD
                 Object.Destroy(entities[id]);
                 entities.Remove(id);
                 selected.Remove(id);
-                current.orders.Remove(id);
+                Finish(id);
+                if(lines.Remove(id,out var oldLine))Object.Destroy(oldLine.gameObject);
             }
             foreach(var a in all)
             {
@@ -168,7 +172,17 @@ namespace ShanHe.ThreeD
                     obj.GetComponent<Renderer>().SetPropertyBlock(tint);
                     entities[a.ArmyID]=obj;
                 }
-                Entity(a.ArmyID).transform.position=Ground(a.Position)+Vector3.up*2.5f;
+                if(current.paths.TryGetValue(a.ArmyID,out var march))
+                {
+                    if(march.Here==a.Position && (march.paused || a.ArmyState==ArmyState.Moving))
+                    {
+                        if(!lines.ContainsKey(a.ArmyID))Trace(a.ArmyID,march);
+                        ShowMarch(a.ArmyID,march);
+                        continue;
+                    }
+                    Finish(a.ArmyID);
+                }
+                Entity(a.ArmyID).transform.position=Node(a.Position)+Lift;
             }
             localRevision=Local.Revision;
             otherRevision=current.opponent.Revision;
@@ -193,33 +207,6 @@ namespace ShanHe.ThreeD
                 if(point.z>0 && pixels.Contains(point))selected.Add(a.ArmyID);
             }
         }
-
-        public string IssueMoveCommand(Vector2Int target)
-        {
-            if(selected.Count==0)return "請先選取軍團";
-            if(!Clear(target)||Occupied(target))return "目標地形無效或已佔用";
-            foreach(var id in selected)
-            {
-                var state=Local.GetArmy(id)?.ArmyState;
-                if(state!=ArmyState.Idle && state!=ArmyState.Moving)return "選取中有無法下令的軍團";
-            }
-            foreach(var id in selected)
-            {
-                Local.UpdateArmyState(id,ArmyState.Moving);
-                current.orders[id]=target;
-            }
-            return null;
-        }
-
-        public void CancelCommand()
-        {
-            foreach(var id in selected)
-                if(current.orders.Remove(id) && Local.GetArmy(id)?.ArmyState==ArmyState.Moving)
-                    Local.UpdateArmyState(id,ArmyState.Idle);
-            notice=null;
-        }
-
-        public void StopCommand() => CancelCommand();
 
         void Focus(ArmyData a)
         {

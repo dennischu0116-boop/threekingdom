@@ -18,7 +18,8 @@ namespace ShanHe.ThreeD
             {
                 Check(Count==Active(current).Count() && Count==4,"scene reload restores exact entity count");
                 Check(Active(current).All(a=>Entity(a.ArmyID) &&
-                    Entity(a.ArmyID).transform.position==Ground(a.Position)+Vector3.up*2.5f),"reloaded IDs and positions match");
+                    Entity(a.ArmyID).transform.position==(current.paths.TryGetValue(a.ArmyID,out var m)
+                        ?Surface(m.Here,m.Next,m.progress):Node(a.Position))+Lift),"reloaded IDs and positions match");
                 Check(Local.GetPlayerArmies().Any(a=>Target(a.ArmyID).HasValue),"reload retains orders");
                 return;
             }
@@ -51,7 +52,8 @@ namespace ShanHe.ThreeD
             Check(selected.Count==0,"empty clears");
             SelectBox(Box(Vector2.Max(p,q)+Vector2.one,Vector2.Min(p,q)-Vector2.one),false);
             Check(selected.Count==2&&Summary().Contains("2 軍"),"reverse drag box and group UI");
-            var h=map.Placement.Territory.Coordinates.First(c=>Clear(c)&&!Occupied(c));
+            // Phase 3 now requires a reachable, non-hostile target with adjacent room.
+            var h=new Vector2Int(7,5);
             Check(IssueMoveCommand(new Vector2Int(999,999))!=null&&IssueMoveCommand(own[1].Position)!=null,
                 "off map and occupied targets rejected");
             Local.UpdateArmyState(two,ArmyState.Fighting);
@@ -63,7 +65,7 @@ namespace ShanHe.ThreeD
             Check(selected.All(id=>Target(id)==null&&Local.GetArmy(id).Value.ArmyState==ArmyState.Idle),"cancel");
             SelectArmy(one);
             Check(OrderAt(new Vector2(50,Screen.height-40))!=null && Target(one)==null,"UI rejects ground command");
-            var free=map.Placement.Territory.Coordinates.Where(c=>!Occupied(c)&&Clear(c))
+            var free=map.Placement.Territory.Coordinates.Where(c=>!Occupied(c)&&Clear(c)&&Allowed(c,1))
                 .OrderBy(c=>(Ground(c)-map.strategyCamera.focus).sqrMagnitude)
                 .First(c=>!map.strategyCamera.OverUI(camera.WorldToScreenPoint(Ground(c))));
             Check(OrderAt(camera.WorldToScreenPoint(Ground(free)))==null&&Target(one)==free,"single terrain ray command");

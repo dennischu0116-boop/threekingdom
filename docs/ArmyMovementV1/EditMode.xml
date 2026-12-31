@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="9" result="Passed" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-31 14:22:03Z" end-time="2026-12-31 14:22:03Z" duration="0.469229">
+  <test-suite type="TestSuite" id="1000" name="Shan He 3D - River Pass" fullname="Shan He 3D - River Pass" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-12-31 14:22:03Z" end-time="2026-12-31 14:22:03Z" duration="0.469229" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1012" name="ShanHe.Army.Tests.dll" fullname="ShanHe.Army.Tests.dll" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-12-31 14:22:03Z" end-time="2026-12-31 14:22:03Z" duration="0.408431" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="36588" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1013" name="ShanHe" fullname="ShanHe" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-12-31 14:22:03Z" end-time="2026-12-31 14:22:03Z" duration="0.405732" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1014" name="ThreeD" fullname="ShanHe.ThreeD" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-12-31 14:22:03Z" end-time="2026-12-31 14:22:03Z" duration="0.404801" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1015" name="Tests" fullname="ShanHe.ThreeD.Tests" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-12-31 14:22:03Z" end-time="2026-12-31 14:22:03Z" duration="0.403773" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1001" name="ArmyCoreTests" fullname="ShanHe.ThreeD.Tests.ArmyCoreTests" classname="ShanHe.ThreeD.Tests.ArmyCoreTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-12-31 14:22:03Z" end-time="2026-12-31 14:22:03Z" duration="0.348470" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1007" name="AtomicUpdates" fullname="ShanHe.ThreeD.Tests.ArmyCoreTests.AtomicUpdates" methodname="AtomicUpdates" classname="ShanHe.ThreeD.Tests.ArmyCoreTests" runstate="Runnable" seed="1273811696" result="Passed" start-time="2026-12-31 14:22:03Z" end-time="2026-12-31 14:22:03Z" duration="0.157108" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1002" name="Catalog" fullname="ShanHe.ThreeD.Tests.ArmyCoreTests.Catalog" methodname="Catalog" classname="ShanHe.ThreeD.Tests.ArmyCoreTests" runstate="Runnable" seed="1804586231" result="Passed" start-time="2026-12-31 14:22:03Z" end-time="2026-12-31 14:22:03Z" duration="0.010057" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1008" name="DiskRoundTrip" fullname="ShanHe.ThreeD.Tests.ArmyCoreTests.DiskRoundTrip" methodname="DiskRoundTrip" classname="ShanHe.ThreeD.Tests.ArmyCoreTests" runstate="Runnable" seed="1791678321" result="Passed" start-time="2026-12-31 14:22:03Z" end-time="2026-12-31 14:22:03Z" duration="0.059898" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1004" name="DraftAndLock" fullname="ShanHe.ThreeD.Tests.ArmyCoreTests.DraftAndLock" methodname="DraftAndLock" classname="ShanHe.ThreeD.Tests.ArmyCoreTests" runstate="Runnable" seed="1986395770" result="Passed" start-time="2026-12-31 14:22:03Z" end-time="2026-12-31 14:22:03Z" duration="0.029130" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1006" name="FourTypesLimitAndRelease" fullname="ShanHe.ThreeD.Tests.ArmyCoreTests.FourTypesLimitAndRelease" methodname="FourTypesLimitAndRelease" classname="ShanHe.ThreeD.Tests.ArmyCoreTests" runstate="Runnable" seed="478456341" result="Passed" start-time="2026-12-31 14:22:03Z" end-time="2026-12-31 14:22:03Z" duration="0.006391" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1003" name="InvalidRegistration" fullname="ShanHe.ThreeD.Tests.ArmyCoreTests.InvalidRegistration" methodname="InvalidRegistration" classname="ShanHe.ThreeD.Tests.ArmyCoreTests" runstate="Runnable" seed="109934250" result="Passed" start-time="2026-12-31 14:22:03Z" end-time="2026-12-31 14:22:03Z" duration="0.001182" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1005" name="Isolation" fullname="ShanHe.ThreeD.Tests.ArmyCoreTests.Isolation" methodname="Isolation" classname="ShanHe.ThreeD.Tests.ArmyCoreTests" runstate="Runnable" seed="1547427448" result="Passed" start-time="2026-12-31 14:22:03Z" end-time="2026-12-31 14:22:03Z" duration="0.002322" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1009" name="RejectCorruptSnapshot" fullname="ShanHe.ThreeD.Tests.ArmyCoreTests.RejectCorruptSnapshot" methodname="RejectCorruptSnapshot" classname="ShanHe.ThreeD.Tests.ArmyCoreTests" runstate="Runnable" seed="1868012662" result="Passed" start-time="2026-12-31 14:22:03Z" end-time="2026-12-31 14:22:03Z" duration="0.005274" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="TestFixture" id="1010" name="ArmyLossTests" fullname="ShanHe.ThreeD.Tests.ArmyLossTests" classname="ShanHe.ThreeD.Tests.ArmyLossTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-31 14:22:03Z" end-time="2026-12-31 14:22:03Z" duration="0.049640" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1011" name="LossIsPermanentAcrossSave" fullname="ShanHe.ThreeD.Tests.ArmyLossTests.LossIsPermanentAcrossSave" methodname="LossIsPermanentAcrossSave" classname="ShanHe.ThreeD.Tests.ArmyLossTests" runstate="Runnable" seed="1336025788" result="Passed" start-time="2026-12-31 14:22:03Z" end-time="2026-12-31 14:22:03Z" duration="0.009466" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Saving results to: EditMode.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
