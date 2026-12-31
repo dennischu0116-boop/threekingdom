@@ -1,0 +1,21 @@
+GENERATED 7
+MAP VERIFIED
+ECON 1 Farmland (8, 6)
+ECON 1 LumberCamp (9, 8)
+ECON 1 Granary (9, 6)
+ECON 1 MilitaryCamp (7, 6)
+CAPTURE neutral 1 owner 1
+CAPTURE fight 1 40 True
+CAPTURE enemy 1 owner 1
+ECON 2 Farmland (2, 0)
+ECON 2 LumberCamp (1, 2)
+ECON 2 Granary (-1, -2)
+ECON 2 MilitaryCamp (1, -3)
+CAPTURE neutral 2 owner 2
+CAPTURE fight 2 40 True
+CAPTURE enemy 2 owner 2
+PLAY PASS
+After targeted correction
+GENERATED 7
+MAP VERIFIED
+PLAY PASS

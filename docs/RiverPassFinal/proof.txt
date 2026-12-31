@@ -1,0 +1,15 @@
+team 1 50 union 31
+MilitaryCamp 8
+Granary 18
+Farmland 18
+LumberCamp 22
+team 2 50 union 31
+MilitaryCamp 8
+Granary 18
+Farmland 18
+LumberCamp 22
+link (3, 6) (6, 6) True True
+link (5, 1) (8, 1) True True
+checked 1340 transforms 16 terrains
+deck north=True misses 0 rise 0.07408905 head 0.04504871 end 0.03383732
+deck north=False misses 0 rise 0.04550838 head 0.03956318 end 0.037714
