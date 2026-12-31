@@ -1,0 +1,6 @@
+{
+    "name": "ShanHe.Army.Tests",
+    "references": ["ShanHe.Army"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}
