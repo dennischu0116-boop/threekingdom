@@ -44,6 +44,8 @@ namespace ShanHe.ThreeD
         readonly int[] slots = new int[2];
         Dictionary<string, ArmyRecord> armies = new Dictionary<string, ArmyRecord>();
         bool started;
+        HashSet<int> eliminated = new HashSet<int>();
+        public int Revision { get; private set; }
 
         internal ArmyManager(ArmyMatch match, int player, int faction, int[] selection)
         {
@@ -60,7 +62,7 @@ namespace ShanHe.ThreeD
             .Select(a => new ArmyData(a)).ToArray();
         public ArmyData[] GetFactionArmies(int id) => id == faction ? GetPlayerArmies() : Array.Empty<ArmyData>();
         public int[] Reserves() => selected.Where(g => started
-            ? !armies.Values.Any(a => a.general == g && a.state != ArmyState.Disbanded)
+            ? !eliminated.Contains(g) && !armies.Values.Any(a => a.general == g && a.state != ArmyState.Disbanded)
             : !slots.Contains(g)).ToArray();
 
         // Draft slots do not create commanderless armies.
@@ -116,10 +118,12 @@ namespace ShanHe.ThreeD
         {
             id = null;
             if (!started) return "Initial deployment required";
+            if (eliminated.Contains(general)) return "Commander eliminated";
             var a = NewRecord(general, name, units, position);
             string error = Validate(a, armies);
             if (error != null) return error;
             armies.Add(a.id, a);
+            Revision++;
             id = a.id;
             return null;
         }
@@ -152,7 +156,7 @@ namespace ShanHe.ThreeD
             var next = old.Copy();
             apply(next);
             string error = Validate(next, armies, true);
-            if (error == null) armies[id] = next;
+            if (error == null) { armies[id] = next; Revision++; }
             return error;
         }
 
@@ -179,27 +183,51 @@ namespace ShanHe.ThreeD
             ? "Use DisbandArmy" : Change(id, a => a.state = state);
         public string DisbandArmy(string id) => Change(id, a => a.state = ArmyState.Disbanded);
 
+        public string EliminateArmy(string id)
+        {
+            var error = DisbandArmy(id);
+            if (error == null) eliminated.Add(armies[id].general);
+            return error;
+        }
+
         [Serializable]
-        sealed class Snapshot
+        class Snapshot
         {
             public int version, player, faction;
             public int[] selection;
             public ArmyRecord[] records;
         }
 
-        internal string Save() => !started ? null : JsonUtility.ToJson(new Snapshot {
-            version = 1, player = player, faction = faction, selection = selected,
-            records = armies.Values.OrderBy(a => a.id, StringComparer.Ordinal).ToArray()
-        });
+        [Serializable]
+        sealed class LossSnapshot : Snapshot
+        {
+            public int[] lost;
+        }
+
+        internal string Save()
+        {
+            if (!started) return null;
+            Snapshot s = eliminated.Count == 0 ? new Snapshot { version = 1 }
+                : new LossSnapshot { version = 2, lost = eliminated.OrderBy(g => g).ToArray() };
+            s.player = player;
+            s.faction = faction;
+            s.selection = selected;
+            s.records = armies.Values.OrderBy(a => a.id, StringComparer.Ordinal).ToArray();
+            return JsonUtility.ToJson(s);
+        }
 
         internal string Load(string json, Func<string,bool> usedElsewhere)
         {
             if (string.IsNullOrWhiteSpace(json)) return "Empty save";
             Snapshot s;
-            try { s = JsonUtility.FromJson<Snapshot>(json); }
+            try
+            {
+                s = JsonUtility.FromJson<Snapshot>(json);
+                if (s?.version == 2) s = JsonUtility.FromJson<LossSnapshot>(json);
+            }
             catch (ArgumentException) { return "Malformed save"; }
             // Accept only our exact wire format. JsonUtility otherwise tolerates missing fields and coerces numbers.
-            if (s == null || s.version != 1 || s.player != player || s.faction != faction ||
+            if (s == null || (s.version != 1 && s.version != 2) || s.player != player || s.faction != faction ||
                 s.selection == null || !selected.SequenceEqual(s.selection) || s.records == null ||
                 s.records.Length < slots.Length || JsonUtility.ToJson(s) != json) return "Invalid save format or roster";
             var draft = new Dictionary<string, ArmyRecord>();
@@ -210,8 +238,19 @@ namespace ShanHe.ThreeD
                 if (usedElsewhere(a.id)) return "Duplicate ID in match";
                 draft.Add(a.id, a);
             }
+            var lost = new HashSet<int>();
+            if (s is LossSnapshot v2)
+            {
+                if (v2.lost == null || v2.lost.Length == 0) return "Missing eliminated commanders";
+                foreach (int g in v2.lost)
+                    if (!lost.Add(g) || !draft.Values.Any(a => a.general == g) ||
+                        draft.Values.Any(a => a.general == g && a.state != ArmyState.Disbanded))
+                        return "Invalid eliminated commander";
+            }
+            eliminated = lost;
             armies = draft;
             started = true;
+            Revision++;
             return null;
         }
     }

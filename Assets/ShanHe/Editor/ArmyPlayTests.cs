@@ -1,0 +1,65 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using ShanHe.ThreeD;
+
+// Batch entry point for a disposable RiverPass Play session.
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+public static class ArmyPlayTests
+{
+    const string Key="ShanHe.Phase2.Play";
+    const string Scene="Assets/ShanHe/Scenes/RiverPass.unity";
+    static int phase, earliest;
+    static string Output => Path.Combine(Application.dataPath,"../Library/ArmyPlay.txt");
+    public static void Run()
+    {
+        if(!Application.isBatchMode)throw new InvalidOperationException("Use batch mode");
+        phase=earliest=0;
+        EditorSceneManager.OpenScene(Scene);
+        File.WriteAllText(Output,"");
+        double start=EditorApplication.timeSinceStartup;
+        void Enter()
+        {
+            if(EditorApplication.timeSinceStartup-start<10)return;
+            EditorApplication.update-=Enter;
+            SessionState.SetBool(Key,true);
+            EditorApplication.EnterPlaymode();
+        }
+        EditorApplication.update+=Enter;
+    }
+    [InitializeOnLoadMethod]
+    static void Listen()=>EditorApplication.update+=Step;
+    static void Step()
+    {
+        if(!Application.isBatchMode||!SessionState.GetBool(Key,false)||!EditorApplication.isPlaying||
+            Time.frameCount<Math.Max(12,earliest))return;
+        try
+        {
+            var map=UnityEngine.Object.FindAnyObjectByType<MapInteraction>();
+            if(phase==0)
+            {
+                PlacementTests.Run();
+                File.WriteAllText(Path.Combine(Application.dataPath,"../Library/PlacementPlay.txt"),PlacementTests.Report);
+            }
+            else map.Armies.CheckScene(line=>File.AppendAllText(Output,line+"\n"),phase==2);
+            if(phase++==2)
+            {
+                SessionState.SetBool(Key,false);
+                EditorApplication.Exit(0);
+                return;
+            }
+            earliest=Time.frameCount+15;
+            EditorSceneManager.LoadSceneInPlayMode(Scene,new UnityEngine.SceneManagement.LoadSceneParameters(
+                UnityEngine.SceneManagement.LoadSceneMode.Single));
+        }
+        catch(Exception ex)
+        {
+            SessionState.SetBool(Key,false);
+            Debug.LogException(ex);
+            File.AppendAllText(Output,ex.ToString());
+            EditorApplication.Exit(1);
+        }
+    }
+}
