@@ -194,6 +194,18 @@ namespace ShanHe.ThreeD
             ? "Use DisbandArmy" : Change(id, a => a.state = state);
         public string DisbandArmy(string id) => Change(id, a => a.state = ArmyState.Disbanded);
 
+        internal string ApplyLoss(string id,int amount)
+        {
+            if(!armies.TryGetValue(id,out var a)||amount<=0||amount>a.units.Total)return "Invalid losses";
+            int count=(int)a.units.Total-amount;
+            string error=Change(id,next=>{
+                next.units=UnitComposition.For(GeneralRoster.Unit(next.general),count);
+                if(count==0)next.state=ArmyState.Disbanded;
+            });
+            if(error==null&&count==0)eliminated.Add(a.general);
+            return error;
+        }
+
         public string EliminateArmy(string id)
         {
             var error = DisbandArmy(id);

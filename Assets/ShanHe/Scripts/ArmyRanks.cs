@@ -51,6 +51,7 @@ namespace ShanHe.ThreeD
         void Unbind(string id)
         {
             if(ranks.Remove(id,out var rank))UnityEngine.Object.Destroy(rank.root.gameObject);
+            RemoveEffect(id);
             current.group.Remove(id);
             if(current.group.Count<2)current.group.Clear();
         }
@@ -203,7 +204,7 @@ namespace ShanHe.ThreeD
                 var anchor=Entity(id).transform;
                 var center=anchor.position-Lift;
                 bool shift=(r.center-center).sqrMagnitude>.000001f;
-                bool active=current.paths.TryGetValue(id,out var m)&&!m.paused;
+                bool active=current.paths.TryGetValue(id,out var m)&&!m.paused&&!current.combat.Engaged(id);
                 if(shift||r.builds==0)r.deck=DeckAt(center);
                 var p=a.Layout;
                 float width=shift||r.builds==0?Clearance(a,center,r.deck):r.clearance;
@@ -212,10 +213,12 @@ namespace ShanHe.ThreeD
                 p.marching=active;
                 p.active=active||p.narrow?Formation.Column:p.battle;
                 float yaw=p.heading;
-                if(active)
+                string victim=current.combat.Target(id);
+                bool aiming=victim!=null&&Entity(victim);
+                if(active||aiming)
                 {
-                    var direction=Node(m.Next)-Node(m.Here);
-                    if(m.returning)direction=-direction;
+                    var direction=aiming?Entity(victim).transform.position-anchor.position:Node(m.Next)-Node(m.Here);
+                    if(!aiming&&m.returning)direction=-direction;
                     yaw=Mathf.Repeat(Mathf.MoveTowardsAngle(yaw,Mathf.Atan2(direction.x,direction.z)*Mathf.Rad2Deg,
                         (r.type==UnitType.Cavalry?80:130)*dt),360);
                 }

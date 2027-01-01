@@ -306,6 +306,7 @@
 | Phase 2 正式實作 | [本機實作及驗收紀錄](ARMY_SPAWNING_AND_CONTROL_V1.md) · EditMode 9/9、場景 31/31、既有 66 項通過，待手動審核 |
 | Phase 3 正式實作 | [本機實作及驗收紀錄](ARMY_MOVEMENT_PATHFINDING_V1.md) · EditMode 9/9、移動 58/58、場景 31/31、既有 66 項通過，待手動審核 |
 | Phase 4 正式實作 | [本機實作及驗收紀錄](ARMY_FORMATION_SYSTEM_V1.md) · 代理編隊 EditMode 15/15、隊形 28 項、移動 58/58、場景 33/33、既有 66 項通過，待手動審核 |
+| Phase 5 正式實作 | [本機實作及驗收紀錄](ARMY_COMBAT_SYSTEM_V1.md) · 代理自動戰鬥 EditMode 21/21、戰鬥 21 項、隊形 28 項、移動 58/58、場景 33/33、既有 66 項通過，待手動審核 |
 | 多人伺服器技術方案 | 尚待專門設計及確認 |
 
 **重要：** 本路線圖描述的是已確認的開發計畫，不代表任何尚未驗收的 Unity 功能已經完成。

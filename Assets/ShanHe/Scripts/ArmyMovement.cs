@@ -138,7 +138,7 @@ namespace ShanHe.ThreeD
             foreach(var id in selected)
             {
                 if(!current.paths.TryGetValue(id,out var m))continue;
-                if(resume&&m.paused)
+                if(resume&&m.paused&&!current.combat.Engaged(id))
                 {
                     m.paused=false;
                     current.orders[id]=m.goal;
@@ -149,7 +149,8 @@ namespace ShanHe.ThreeD
                 {
                     m.paused=true;
                     current.orders.Remove(id);
-                    Local.UpdateArmyState(id,ArmyState.Idle);
+                    if(current.combat.Engaged(id))current.combat.StopAfterCombat(id);
+                    else Local.UpdateArmyState(id,ArmyState.Idle);
                     if(lines.TryGetValue(id,out var line))line.positionCount=0;
                 }
             }
@@ -278,7 +279,7 @@ namespace ShanHe.ThreeD
         {
             if(Drafting||current.paths.Count==0)return;
             movers.Clear();
-            foreach(var pair in current.paths)if(!pair.Value.paused)movers.Add(pair.Key);
+            foreach(var pair in current.paths)if(!pair.Value.paused&&!current.combat.Engaged(pair.Key))movers.Add(pair.Key);
             // Dictionary enumeration is unrelated to command order after a slot is reused.
             // Send through traffic before a unit whose destination closes the exit.
             movers.Sort(CompareOrders);

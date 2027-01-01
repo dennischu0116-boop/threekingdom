@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ShanHe.ThreeD
 {
     public enum UnitType { ShieldInfantry, SpearInfantry, Archer, Cavalry }
-    public enum ArmyState { Idle, Moving, Fighting, Retreating, Occupying, Defending, Disbanded }
+    public enum ArmyState { Idle, Moving, Fighting, Retreating, Occupying, Defending, Disbanded, Supporting }
     public enum Formation { Unspecified, Line, Column, Square, Loose }
 
     // V1 roster order within each faction. Never derive IDs from display names.

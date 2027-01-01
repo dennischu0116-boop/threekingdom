@@ -12,7 +12,7 @@ namespace ShanHe.ThreeD
         bool pressed,right,boxing,rotated;
         string confirm;
         static readonly string[] Types={"盾","槍","弓","騎"};
-        static readonly string[] States={"待命","移動命令","交戰","撤退","佔領","防守","解散"};
+        static readonly string[] States={"待命","移動命令","交戰","撤退","佔領","防守","解散","支援"};
 
         public static Rect Box(Vector2 a,Vector2 b) =>
             Rect.MinMaxRect(Mathf.Min(a.x,b.x),Mathf.Min(a.y,b.y),Mathf.Max(a.x,b.x),Mathf.Max(a.y,b.y));
@@ -68,6 +68,14 @@ namespace ShanHe.ThreeD
         {
             Sync();
             Advance(Time.deltaTime);
+            if(!Drafting)
+            {
+#if UNITY_EDITOR
+                if(profiling)ProfileFight(Time.deltaTime);
+                else
+#endif
+                Fight(Time.deltaTime);
+            }
             if(Drafting)return true;
             if(map.Placement.Placing)
             {
@@ -107,7 +115,7 @@ namespace ShanHe.ThreeD
             string title=rows.Length==1?a.ArmyName+" 軍":"已選 "+rows.Length+" 軍";
             string names=string.Join("、",rows.Select(x=>GeneralRoster.Name(x.GeneralID)));
             string state=string.Join("／",rows.Select(x=>States[(int)x.ArmyState]).Distinct());
-            return $"{title} · {map.Placement.Territory.Name(a.FactionID)}\n指揮  {names}\n兵力  {rows.Sum(x=>x.SoldierCount):N0}\n"+
+            return $"{title} · {map.Placement.Territory.Name(a.FactionID)}\n指揮  {names}\n兵力  {rows.Sum(x=>x.SoldierCount):N0} / {rows.Length*ArmyManager.MaxSoldiers:N0}\n"+
                 $"盾 {rows.Sum(x=>x.UnitComposition.shield)}    槍 {rows.Sum(x=>x.UnitComposition.spear)}\n"+
                 $"弓 {rows.Sum(x=>x.UnitComposition.archer)}    騎 {rows.Sum(x=>x.UnitComposition.cavalry)}\n"+
                 $"士氣 {rows.Average(x=>x.Morale):0.#}    糧食 {rows.Sum(x=>(long)x.Food)}\n{state}";
@@ -167,7 +175,17 @@ namespace ShanHe.ThreeD
                 GUI.Label(r,(own?"我 ":"敵 ")+Types[(int)GeneralRoster.Unit(a.GeneralID)]+" "+a.ArmyName,tag);
                 if(selected.Contains(a.ArmyID))GUI.Label(new Rect(x-16,y-13,32,28),"◎",tag);
                 GUI.color=saved;
+                var combat=current.combat;
+                int loss=combat.Losses(a.ArmyID);
+                if(loss>0||combat.Engaged(a.ArmyID))
+                {
+                    GUI.color=loss>0?new Color(1,.65f,.25f):Color.white;
+                    GUI.Label(new Rect(x-65,y-58,130,22),(combat.Engaged(a.ArmyID)?"交戰 ":"")+
+                        a.SoldierCount+(loss>0?"  −"+loss:""),tag);
+                    GUI.color=saved;
+                }
             }
+            if(Time.time<deathUntil)GUI.Label(new Rect(w/2-120,86,240,24),fallen,tag);
             if(boxing)
             {
                 Vector2 p=Input.mousePosition;
@@ -203,7 +221,7 @@ namespace ShanHe.ThreeD
             var target=Target(selected.First());
             string info=target.HasValue?"目標 "+target+" · 行軍中":"右鍵指定目標";
             if(selected.Any(id=>Target(id)!=target))info="多個目標";
-            GUI.Label(new Rect(left+14,190,230,25),notice??info,small);
+            GUI.Label(new Rect(left+14,190,230,25),BattleInfo()??notice??info,small);
             if(GUI.Button(new Rect(left+12,218,112,30),"取消命令",button))CancelCommand();
             bool paused=selected.Any(id=>current.paths.TryGetValue(id,out var m)&&m.paused);
             if(GUI.Button(new Rect(left+132,218,112,30),paused?"繼續":"停止",button))
@@ -216,7 +234,8 @@ namespace ShanHe.ThreeD
                 var id=selected.First();
                 if(GUI.Button(new Rect(left+132,257,112,30),confirm==id?"確認解散":"解散",button))
                 {
-                    if(confirm==id){Local.DisbandArmy(id);Sync();confirm=null;}
+                    if(current.combat.Engaged(id)||current.combat.Losses(id)>0){notice="交戰中無法解散";confirm=null;}
+                    else if(confirm==id){Local.DisbandArmy(id);Sync();confirm=null;}
                     else confirm=id;
                 }
             }

@@ -13,6 +13,7 @@ namespace ShanHe.ThreeD
         sealed class Session
         {
             public ArmyManager local, opponent;
+            public readonly CombatManager combat=new CombatManager();
             public long issued;
             public readonly HashSet<string> group=new HashSet<string>();
             public readonly Dictionary<string,March> paths=new Dictionary<string,March>();
@@ -161,7 +162,7 @@ namespace ShanHe.ThreeD
             }
             foreach(var a in all)
             {
-                if(a.ArmyState!=ArmyState.Moving)current.orders.Remove(a.ArmyID);
+                if(a.ArmyState!=ArmyState.Moving&&!current.combat.Engaged(a.ArmyID))current.orders.Remove(a.ArmyID);
                 if(!Entity(a.ArmyID))
                 {
                     var obj=GameObject.CreatePrimitive(PrimitiveType.Capsule);
@@ -177,7 +178,7 @@ namespace ShanHe.ThreeD
                 Bind(a);
                 if(current.paths.TryGetValue(a.ArmyID,out var march))
                 {
-                    if(march.Here==a.Position && (march.paused || a.ArmyState==ArmyState.Moving))
+                    if(march.Here==a.Position && (march.paused || a.ArmyState==ArmyState.Moving || current.combat.Engaged(a.ArmyID)))
                     {
                         if(!lines.ContainsKey(a.ArmyID))Trace(a.ArmyID,march);
                         ShowMarch(a.ArmyID,march);
