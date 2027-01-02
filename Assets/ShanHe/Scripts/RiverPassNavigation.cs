@@ -69,12 +69,17 @@ namespace ShanHe.ThreeD
             if(blocked)closures.Add(h);else closures.Remove(h);
         }
 
-        Vector3 Node(Hex h)=>ports.TryGetValue(h,out var p)?p:Ground(h);
+        Vector3 Node(Hex h)
+        {
+            if(current!=null&&current.posts.TryGetValue(h,out var post)&&Territory.At(h)?.HasBuilding==true)return post;
+            return ports.TryGetValue(h,out var p)?p:Ground(h);
+        }
 
-        bool Stand(Hex h)
+        bool Stand(Hex h)=>Stand(h,false);
+        bool Stand(Hex h,bool receiving)
         {
             var c=Territory.At(h);
-            if(c==null || c.HasBuilding || float.IsInfinity(MarchRules.Cost(c.Terrain)))return false;
+            if(c==null || (!receiving&&c.HasBuilding) || float.IsInfinity(MarchRules.Cost(c.Terrain)))return false;
             var p=Node(h);
             for(int i=0;i<3;i++)
             {

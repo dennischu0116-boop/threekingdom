@@ -46,7 +46,7 @@ namespace ShanHe.ThreeD
             return $"{mode} {actual} · 戰陣 {chosen} · "+(info.Any(x=>x.adjusting)?"調整中":"就位");
         }
 
-        public void ReleaseModels()=>models.Dispose();
+        public void ReleaseModels(){Territory.OwnerChanged-=OwnershipChanged;models.Dispose();}
 
         void Unbind(string id)
         {

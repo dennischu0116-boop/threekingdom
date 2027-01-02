@@ -14,6 +14,8 @@ namespace ShanHe.ThreeD
         {
             public ArmyManager local, opponent;
             public readonly CombatManager combat=new CombatManager();
+            public readonly Dictionary<string,Vector2Int> tracked=new Dictionary<string,Vector2Int>();
+            public readonly Dictionary<Vector2Int,Vector3> posts=new Dictionary<Vector2Int,Vector3>();
             public long issued;
             public readonly HashSet<string> group=new HashSet<string>();
             public readonly Dictionary<string,March> paths=new Dictionary<string,March>();
@@ -46,6 +48,7 @@ namespace ShanHe.ThreeD
             camera=map.strategyCamera.GetComponent<Camera>();
             land=new RiverPassTerrain(profile,map.terrain);
             InitNavigation();
+            Territory.OwnerChanged+=OwnershipChanged;
             map.Placement.Manager.HasArmy=Occupied;
             Sync();
         }
@@ -146,7 +149,7 @@ namespace ShanHe.ThreeD
             var cells=new HashSet<Vector2Int>();
             var ids=new HashSet<string>();
             foreach(var a in all)
-                if(!ids.Add(a.ArmyID)|| !cells.Add(a.Position)|| !Stand(a.Position))
+                if(!ids.Add(a.ArmyID)|| !cells.Add(a.Position)|| !Stand(a.Position,current.posts.ContainsKey(a.Position)))
                 {
                     notice="軍團座標重疊或不可部署";
                     return;
@@ -155,6 +158,8 @@ namespace ShanHe.ThreeD
             {
                 Object.Destroy(entities[id]);
                 entities.Remove(id);
+                Territory.Leave(id);
+                ClearAttack(id);
                 Unbind(id);
                 selected.Remove(id);
                 Finish(id);

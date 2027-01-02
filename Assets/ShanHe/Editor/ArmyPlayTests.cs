@@ -13,6 +13,7 @@ public static class ArmyPlayTests
     const string Scene="Assets/ShanHe/Scenes/RiverPass.unity";
     static int phase, earliest, measuredFrame;
     static double measuredAt;
+    static string FrontFile => Path.Combine(Application.dataPath,"../Library/Front.txt");
     static string CombatFile => Path.Combine(Application.dataPath,"../Library/Combat.txt");
     static string FormationFile => Path.Combine(Application.dataPath,"../Library/Formation.txt");
     static string Output => Path.Combine(Application.dataPath,"../Library/ArmyPlay.txt");
@@ -41,12 +42,24 @@ public static class ArmyPlayTests
         try
         {
             var map=UnityEngine.Object.FindAnyObjectByType<MapInteraction>();
+            if(phase==6)
+            {
+                if(!map.Armies.FrontReloaded())throw new Exception("Front reload");
+                File.AppendAllText(FrontFile,"PASS reload claims and buildings\n");
+                SessionState.SetBool(Key,false);
+                EditorApplication.Exit(0);
+                return;
+            }
             if(phase==5)
             {
                 if(!map.Armies.CombatReloaded())throw new Exception("Combat reload");
                 File.AppendAllText(CombatFile,"PASS reload ten engagements\n");
-                SessionState.SetBool(Key,false);
-                EditorApplication.Exit(0);
+                File.WriteAllText(FrontFile,"");
+                map.Armies.FrontChecks(line=>File.AppendAllText(FrontFile,line+"\n"));
+                phase=6;
+                earliest=Time.frameCount+12;
+                EditorSceneManager.LoadSceneInPlayMode(Scene,new UnityEngine.SceneManagement.LoadSceneParameters(
+                    UnityEngine.SceneManagement.LoadSceneMode.Single));
                 return;
             }
             if(phase==4)
@@ -78,6 +91,8 @@ public static class ArmyPlayTests
             {
                 PlacementTests.Run();
                 File.WriteAllText(Path.Combine(Application.dataPath,"../Library/PlacementPlay.txt"),PlacementTests.Report);
+                // PlacementTests leaves four live producers in its disposable match.
+                BuildingPlacement.ResetPlacementFixture();
             }
             else map.Armies.CheckScene(line=>File.AppendAllText(Output,line+"\n"),phase==2);
             if(phase++==2)

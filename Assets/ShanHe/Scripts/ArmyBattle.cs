@@ -22,12 +22,14 @@ namespace ShanHe.ThreeD
             Vector3 lift=Vector3.up*Eye;
             if(Physics.Linecast(a+lift,b+lift,~0,QueryTriggerInteraction.Ignore))return false;
             int n=Mathf.CeilToInt(Vector3.Distance(a,b));
+            var source=SliceSettings.HexAt(a);
+            var destination=SliceSettings.HexAt(b);
             for(int i=1;i<n;i++)
             {
                 var v=Vector3.Lerp(a,b,(float)i/n);
                 var h=SliceSettings.HexAt(v);
                 var cell=Territory.At(h);
-                if(cell!=null&&cell.HasBuilding)return false;
+                if(cell!=null&&cell.HasBuilding&&h!=source&&h!=destination)return false;
                 for(int j=0;j<2;j++)
                     if(profile.reservedXZ[j].Contains(new Vector2(v.x,v.z)))return false;
                 float height=land.Height(v);
@@ -66,6 +68,7 @@ namespace ShanHe.ThreeD
         void CombatManager.Arena.Notify(CombatEntry e)
         {
             string id=e.actor;
+            if(e.kind==CombatEvent.End){combatEnded.Add(id);combatEnded.Add(e.target);}
             if(e.kind==CombatEvent.Destroyed)
             {
                 var a=(Local.GetArmy(id)??current.opponent.GetArmy(id)).Value;
@@ -106,6 +109,8 @@ namespace ShanHe.ThreeD
         {
             Combat.Advance(dt,Local,current.opponent,this);
             Sync();
+            TrackTargets();
+            Claims(dt);
             foreach(var pair in effects)
             {
                 var fx=pair.Value;
@@ -137,7 +142,7 @@ namespace ShanHe.ThreeD
         string BattleInfo()
         {
             int loss=selected.Sum(id=>Combat.Losses(id));
-            var names=selected.Select(id=>Combat.Target(id)).Where(id=>id!=null)
+            var names=selected.Select(id=>Combat.Target(id)??Combat.Priority(id)).Where(id=>id!=null)
                 .Select(id=>current.opponent.GetArmy(id)?.ArmyName).Distinct().ToArray();
             if(names.Length==0&&loss==0)return null;
             return (names.Length>0?"攻擊 "+string.Join("、",names):"受擊")+"  −"+loss;

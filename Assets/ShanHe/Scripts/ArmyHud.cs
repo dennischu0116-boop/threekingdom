@@ -17,7 +17,7 @@ namespace ShanHe.ThreeD
         public static Rect Box(Vector2 a,Vector2 b) =>
             Rect.MinMaxRect(Mathf.Min(a.x,b.x),Mathf.Min(a.y,b.y),Mathf.Max(a.x,b.x),Mathf.Max(a.y,b.y));
 
-        public bool Click(Vector2 pixel,bool additive)
+        string PickArmy(Vector2 pixel)
         {
             string nearest=null;
             float best=float.MaxValue;
@@ -40,6 +40,12 @@ namespace ShanHe.ThreeD
                         float d=((Vector2)p-pixel).sqrMagnitude;
                         if(p.z>0&&d<best&&d<144){best=d;nearest=pair.Key;}
                     }
+            return nearest;
+        }
+
+        public bool Click(Vector2 pixel,bool additive)
+        {
+            var nearest=PickArmy(pixel);
             if(nearest!=null)
             {
                 if(!SelectArmy(nearest,additive)&&!additive)Deselect();
@@ -52,6 +58,8 @@ namespace ShanHe.ThreeD
         string OrderAt(Vector2 pixel)
         {
             if(map.strategyCamera.OverUI(pixel))return "請避開介面";
+            string target=PickArmy(pixel);
+            if(target!=null&&current.opponent.GetArmy(target).HasValue)return IssueAttack(target);
             var ray=camera.ScreenPointToRay(pixel);
             float distance=float.PositiveInfinity;
             Vector3 point=default;
@@ -185,6 +193,7 @@ namespace ShanHe.ThreeD
                     GUI.color=saved;
                 }
             }
+            if(Time.time<transferUntil)GUI.Label(new Rect(w/2-145,112,290,24),transfer,tag);
             if(Time.time<deathUntil)GUI.Label(new Rect(w/2-120,86,240,24),fallen,tag);
             if(boxing)
             {
@@ -221,7 +230,7 @@ namespace ShanHe.ThreeD
             var target=Target(selected.First());
             string info=target.HasValue?"目標 "+target+" · 行軍中":"右鍵指定目標";
             if(selected.Any(id=>Target(id)!=target))info="多個目標";
-            GUI.Label(new Rect(left+14,190,230,25),BattleInfo()??notice??info,small);
+            GUI.Label(new Rect(left+14,190,230,25),notice??BattleInfo()??info,small);
             if(GUI.Button(new Rect(left+12,218,112,30),"取消命令",button))CancelCommand();
             bool paused=selected.Any(id=>current.paths.TryGetValue(id,out var m)&&m.paused);
             if(GUI.Button(new Rect(left+132,218,112,30),paused?"繼續":"停止",button))
@@ -247,7 +256,7 @@ namespace ShanHe.ThreeD
             if(GUI.Button(new Rect(left+12,352,112,28),"編入所選",button))
                 notice=GroupSelection()?null:"請選擇 2 至 5 軍";
             if(GUI.Button(new Rect(left+132,352,112,28),"解除編隊",button))Ungroup();
-            GUI.Label(new Rect(left+14,385,232,22),"編入會取代原成員 · 變陣僅套用所選",small);
+            GUI.Label(new Rect(left+14,385,232,22),FrontStatus(),small);
             GUI.Label(new Rect(left+14,405,232,22),"代理小隊 · 多選顯示平均士氣和總糧",small);
         }
     }

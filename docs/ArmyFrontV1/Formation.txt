@@ -1,0 +1,52 @@
+DECK Archer (3, 6)->(6, 6)
+DECK Archer (5, 1)->(8, 1)
+DECK Archer (6, 6)->(3, 6)
+DECK Archer (8, 1)->(5, 1)
+DECK Cavalry (3, 6)->(6, 6)
+DECK Cavalry (5, 1)->(8, 1)
+DECK Cavalry (6, 6)->(3, 6)
+DECK Cavalry (8, 1)->(5, 1)
+DECK ShieldInfantry (3, 6)->(6, 6)
+DECK ShieldInfantry (5, 1)->(8, 1)
+DECK ShieldInfantry (6, 6)->(3, 6)
+DECK ShieldInfantry (8, 1)->(5, 1)
+DECK SpearInfantry (3, 6)->(6, 6)
+DECK SpearInfantry (5, 1)->(8, 1)
+DECK SpearInfantry (6, 6)->(3, 6)
+DECK SpearInfantry (8, 1)->(5, 1)
+PASS both directions, both bridges, four units
+PASS narrow and forest corridors
+PASS turns including ramps
+PASS five concurrently marching
+PASS bounds within transit guard
+PASS mounted proxy single mesh
+SAMPLES steps 5831 deckFeet 34469 narrow 7288 forest 2985 turns 662 ramps 164
+PASS strength update 7500 troops
+PASS individual logical addresses
+PASS pair switch and group
+PASS enemy isolated
+PASS multi HUD
+PASS unselected unchanged
+PASS five switch together
+PASS independent shapes
+PASS idle reuses slots
+PASS select group and mixed HUD
+PASS ungroup keeps all armies
+PASS five military orders
+PASS group stop
+PASS group resume
+PASS remember modified combat formation on march
+PASS restored after bridge
+PASS HUD layout bounds (850.00, 488.00)
+PASS HUD layout bounds (1280.00, 720.00)
+PASS HUD layout bounds (1920.00, 1080.00)
+PASS HUD layout bounds (640.00, 360.00)
+PASS five reach opposite bank
+PROFILE local 5 x 1500 figures 80 total armies 7 total figures 112
+END (3, 4)
+END (3, 2)
+END (3, 3)
+END (4, 2)
+END (2, 3)
+PASS begin measured group march
+FPS frames 60 seconds 0.175 fps 342.41 updates 60 meanMs 0.5573 peakMs 0.9025

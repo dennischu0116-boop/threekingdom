@@ -15,7 +15,7 @@ namespace ShanHe.ThreeD
             public long priority;
             public float progress,wait;
             public Hex goal;
-            public bool paused,returning;
+            public bool paused,returning,invasion;
             public Hex Here=>route[index];
             public Hex Next=>route[index+1];
         }
@@ -71,6 +71,13 @@ namespace ShanHe.ThreeD
         {
             if(selected.Count==0)return "請先選取軍團";
             rejected=target;
+            var targetCell=Territory.At(target);
+            if(targetCell==null||!Stand(target,true))return "主城、河流或地形禁止進入";
+            if(targetCell.Owner!=0&&targetCell.Owner!=profile.playerId)return Invade(target);
+            if(selected.Any(id=>{var a=Local.GetArmy(id).Value;
+                int owner=Territory.At(a.Position).Owner;
+                return owner!=0&&owner!=a.FactionID&&targetCell.Owner!=a.FactionID;}))
+                return "攻佔完成前只能退回己方土地";
             if(!Allowed(target,Local.GetArmy(selected.First()).Value.FactionID) ||
                 (Occupied(target)&&!(selected.Count==1 && Local.GetArmy(selected.First()).Value.Position==target)))
                 return "目標地形、領土或占用無效";
@@ -101,27 +108,51 @@ namespace ShanHe.ThreeD
             }
             foreach(var pair in plans)
             {
-                string id=pair.Key;
-                var m=pair.Value;
-                if(current.paths.TryGetValue(id,out var prev)&&prev.progress>0)
-                {
-                    m.progress=prev.progress;
-                    if(m.route.Count<2||m.Next!=prev.Next)
-                    {
-                        m.route.Insert(1,prev.Next);
-                        m.returning=true;
-                    }
-                }
-                if(m.route.Count==1){Finish(id);continue;}
-                Local.UpdateArmyState(id,ArmyState.Moving);
-                m.priority=++current.issued;
-                current.paths[id]=m;
-                current.orders[id]=target;
-                Trace(id,m);
+                ClearAttack(pair.Key);
+                CommitMarch(pair.Key,pair.Value,target);
             }
             notice=null;
             rejected=null;
             return null;
+        }
+
+        void CommitMarch(string id,March m,Hex target)
+        {
+            if(m.invasion&&Territory.At(target).HasBuilding)
+            {
+                var center=Ground(target);
+                var toward=Node(m.Here)-center;
+                toward.y=0;
+                var edge=center+toward.normalized*9;
+                edge.y=land.Height(edge);
+                current.posts[target]=edge;
+            }
+            Territory.Leave(id);
+            if(current.paths.TryGetValue(id,out var prev)&&prev.progress>0)
+            {
+                m.progress=prev.progress;
+                if(m.route.Count<2||m.Next!=prev.Next)
+                {
+                    m.route.Insert(1,prev.Next);
+                    m.returning=true;
+                }
+            }
+            if(m.route.Count==1){Finish(id);return;}
+            Local.UpdateArmyState(id,ArmyState.Moving);
+            m.priority=++current.issued;
+            current.paths[id]=m;
+            current.orders[id]=target;
+            Trace(id,m);
+        }
+
+        void Hold(string id)
+        {
+            if(!current.paths.TryGetValue(id,out var m))return;
+            m.paused=true;
+            current.orders.Remove(id);
+            if(current.combat.Engaged(id))current.combat.StopAfterCombat(id);
+            else Local.UpdateArmyState(id,ArmyState.Idle);
+            if(lines.TryGetValue(id,out var line))line.positionCount=0;
         }
 
         void Finish(string id,string problem=null)
@@ -130,13 +161,14 @@ namespace ShanHe.ThreeD
             current.paths.Remove(id);
             if(Local.GetArmy(id)?.ArmyState==ArmyState.Moving)Local.UpdateArmyState(id,ArmyState.Idle);
             if(lines.TryGetValue(id,out var line))line.positionCount=0;
-            if(problem!=null)notice=problem;
+            if(problem!=null){ClearAttack(id);notice=problem;}
         }
 
         void Halt(bool resume)
         {
             foreach(var id in selected)
             {
+                if(!resume)ClearAttack(id);
                 if(!current.paths.TryGetValue(id,out var m))continue;
                 if(resume&&m.paused&&!current.combat.Engaged(id))
                 {
@@ -145,14 +177,7 @@ namespace ShanHe.ThreeD
                     Local.UpdateArmyState(id,ArmyState.Moving);
                     Trace(id,m);
                 }
-                else if(!resume)
-                {
-                    m.paused=true;
-                    current.orders.Remove(id);
-                    if(current.combat.Engaged(id))current.combat.StopAfterCombat(id);
-                    else Local.UpdateArmyState(id,ArmyState.Idle);
-                    if(lines.TryGetValue(id,out var line))line.positionCount=0;
-                }
+                else if(!resume)Hold(id);
             }
             rejected=null;
             notice=null;
@@ -203,6 +228,7 @@ namespace ShanHe.ThreeD
 
         bool Repath(string id,March m,bool traffic)
         {
+            if(m.invasion)return false;
             reroutes++;
             if(float.IsInfinity(Plan(id,m.Here,m.goal,replacement,traffic)))return false;
             m.route.Clear();m.route.AddRange(replacement);m.index=0;
@@ -213,7 +239,7 @@ namespace ShanHe.ThreeD
 
         bool YieldApproach(string id,March m,int faction)
         {
-            if(!banks.ContainsKey(m.Next)||m.retries>=MarchRules.MaxRetries)return false;
+            if(m.invasion||!banks.ContainsKey(m.Next)||m.retries>=MarchRules.MaxRetries)return false;
             foreach(var pair in current.paths)
             {
                 var crossing=pair.Value;
@@ -295,7 +321,8 @@ namespace ShanHe.ThreeD
                     m.progress=0;
                     Entity(id).transform.position=Node(m.Here)+Lift;
                 }
-                if(!m.returning&&(!Allowed(m.goal,faction)||!Allowed(m.Next,faction)||float.IsInfinity(duration)))
+                bool legal=m.invasion?CanInvade(army.Value,m.goal):Allowed(m.goal,faction)&&Allowed(m.Next,faction);
+                if(!m.returning&&(!legal||float.IsInfinity(duration)))
                 {
                     if(m.progress>0)m.returning=true;
                     else if(++m.retries>MarchRules.MaxRetries||!Repath(id,m,false))
@@ -340,6 +367,7 @@ namespace ShanHe.ThreeD
                 m.progress=Mathf.Min(1,m.progress+dt/duration);
                 ShowMarch(id,m);
                 if(m.progress<1)continue;
+                current.posts.Remove(m.Here);
                 Local.UpdatePosition(id,m.Next);
                 m.index++;m.progress=0;m.retries=0;
                 if(m.Here==m.goal)Finish(id);

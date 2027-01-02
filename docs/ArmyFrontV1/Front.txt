@@ -1,0 +1,51 @@
+PASS no leap to enemy rear
+PASS both capitals excluded
+PASS march arrives (9, 1)
+PASS 499 cannot capture
+PASS neutral incomplete after two
+PASS march arrives (8, 1)
+PASS leaving resets
+PASS march arrives (9, 1)
+PASS 500 captures neutral in three
+PASS march arrives (10, 1)
+PASS hold enemy at four seconds
+PASS same side no acceleration
+PASS defender counterattack pauses actual claim
+PASS victory retains progress
+PASS enemy not early
+PASS ten seconds excluding combat
+PASS defender victory clears claim
+PASS bridge order (3, 6)
+PASS both fight at (3, 6)
+PASS bridge order (5, 1)
+PASS both fight at (5, 1)
+PASS projected attack click
+PASS stop clears directive
+PASS reissue
+PASS cancel clears directive
+PASS resume approach
+PASS A closes and attacks B
+PASS dead priority cleared
+PASS five share priority (11, -3)
+PASS focus fire Archer
+PASS focus fire ShieldInfantry
+PASS focus fire SpearInfantry
+PASS focus fire Cavalry
+PASS focus fire Archer
+PASS granary 40/20/40 and damaged HP 100
+PASS no duplicate loot
+PASS march arrives (11, -3)
+PASS granary pending at nine
+PASS granary returned at ten
+PASS pending transfer Farmland
+PASS received Farmland
+PASS farm changes production account B 120->123/150 A 150.03->150.03 phase Operating produced 3.030001
+PASS pending transfer LumberCamp
+PASS received LumberCamp
+PASS lumber changes production account
+PASS garrison attached
+PASS pending transfer MilitaryCamp
+PASS received MilitaryCamp
+PASS garrison retained by original army
+PASS save partial occupation
+PASS reload claims and buildings

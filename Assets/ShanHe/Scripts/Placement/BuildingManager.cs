@@ -10,6 +10,8 @@ namespace ShanHe.ThreeD
     public sealed class BuildingRecord
     {
         public string instanceId, dataId, previousId, garrisonId;
+        public string lastReleasedGarrison;
+        public int formerGarrisonOwner;
         public int owner, rotationStep, hp;
         public Vector2Int cell;
         public OutdoorKind kind;
@@ -41,6 +43,9 @@ namespace ShanHe.ThreeD
     {
         readonly Dictionary<string,BuildingRecord> stores=new Dictionary<string,BuildingRecord>();
         readonly float baseCapacity;
+        // Former owner's share above physical capacity remains separate from spendable food.
+        public float Retained {get;private set;}
+        internal void Retain(float amount){Retained+=amount-Deposit(amount);}
         public float BaseFood {get;private set;}
         public int Gold {get;private set;}
         public float Wood {get;private set;}
@@ -87,13 +92,42 @@ namespace ShanHe.ThreeD
         readonly IHexTerritory territory;
         readonly int owner;
         public readonly ResourceStock Stock;
+        readonly Dictionary<int,ResourceStock> stocks;
+        public ResourceStock StockFor(int faction)=>stocks[faction];
+        public float WarLoss {get;private set;}
+        public float Spoiled {get;private set;}
+        public void Receive(TerritoryCell cell)
+        {
+            var b=cell.Building;
+            if(b==null||b.owner==cell.Owner||cell.Owner==0)return;
+            int former=b.owner;
+            if(b.kind==OutdoorKind.Granary&&b.Finished)
+            {
+                float food=b.storedFood;
+                var next=StockFor(cell.Owner);
+                StockFor(former).Close(b);
+                StockFor(former).Retain(food*.4f);
+                WarLoss+=food*.2f;
+                next.Open(b,Data(b).storageCapacity);
+                Spoiled+=food*.4f-next.Deposit(food*.4f);
+            }
+            if(!string.IsNullOrEmpty(b.garrisonId))
+            {
+                b.lastReleasedGarrison=b.garrisonId;b.formerGarrisonOwner=former;
+                b.garrisonId=null;
+            }
+            b.owner=cell.Owner;
+        }
         internal LocalPontoons Bridges;
         internal System.Func<Vector2Int,bool> HasArmy;
         public readonly BuildingOccupancy Occupancy;
-        public BuildingManager(PlacementProfile profile,IHexTerrain terrain,IHexTerritory territory,BuildingOccupancy occupancy=null)
+        public BuildingManager(PlacementProfile profile,IHexTerrain terrain,IHexTerritory territory,BuildingOccupancy occupancy=null,Dictionary<int,ResourceStock> accounts=null)
         {
             Occupancy=occupancy??new BuildingOccupancy();
-            owner=profile.playerId;this.terrain=terrain;this.territory=territory;Stock=new ResourceStock(profile);
+            owner=profile.playerId;this.terrain=terrain;this.territory=territory;stocks=accounts??new Dictionary<int,ResourceStock>();
+            foreach(var f in profile.ownership.factions)
+                if(!stocks.ContainsKey(f.id))stocks.Add(f.id,new ResourceStock(profile));
+            Stock=stocks[owner];
             foreach(var d in profile.buildings)data.Add(d.id,d);
         }
         public BuildingData Data(BuildingRecord b)=>data[b.dataId];
@@ -138,7 +172,7 @@ namespace ShanHe.ThreeD
         bool Live(BuildingRecord b)=>b!=null&&Occupancy.At(b.cell)==b;
         public string Repair(BuildingRecord b)
         {
-            if(!Live(b)||b.phase!=BuildingPhase.Damaged)return "目前無法修復";
+            if(!Live(b)||b.owner!=owner||b.phase!=BuildingPhase.Damaged)return "目前無法修復";
             if(!territory.Owns(b.owner,b.cell))return "未佔領領土";
             var d=Data(b);
             if(!Stock.Pay(new Price(d.repairGold,d.repairWood)))return "資源不足";
@@ -146,7 +180,7 @@ namespace ShanHe.ThreeD
         }
         public bool SetGarrison(BuildingRecord b,string armyId)
         {
-            if(!Live(b)||!b.Finished||b.kind!=OutdoorKind.MilitaryCamp)return false;
+            if(!Live(b)||b.owner!=owner||!b.Finished||b.kind!=OutdoorKind.MilitaryCamp)return false;
             b.garrisonId=armyId;return true;
         }
         public float Defense(BuildingRecord b)=>Live(b)&&b.Finished&&b.kind==OutdoorKind.MilitaryCamp&&!string.IsNullOrEmpty(b.garrisonId)?Data(b).garrisonDefense:0;
@@ -166,7 +200,7 @@ namespace ShanHe.ThreeD
             b.hp=Mathf.Max(0,b.hp-hit);
             if(b.hp==0)
             {
-                if(b.kind==OutdoorKind.Granary)Stock.Close(b);
+                if(b.kind==OutdoorKind.Granary)StockFor(b.owner).Close(b);
                 b.phase=BuildingPhase.Destroyed;b.remaining=0;b.garrisonId=null;Occupancy.Release(b);Destroyed?.Invoke(b);
             }
             else if(b.Finished){b.phase=BuildingPhase.Damaged;b.remaining=0;}
@@ -182,8 +216,8 @@ namespace ShanHe.ThreeD
                 {
                     if(!b.Finished)continue;
                     float amount=Data(b).productionPerSecond*step;
-                    if(b.kind==OutdoorKind.Farmland)b.produced+=Stock.Deposit(amount);
-                    if(b.kind==OutdoorKind.LumberCamp){Stock.Lumber(amount);b.produced+=amount;}
+                    if(b.kind==OutdoorKind.Farmland)b.produced+=StockFor(b.owner).Deposit(amount);
+                    if(b.kind==OutdoorKind.LumberCamp){StockFor(b.owner).Lumber(amount);b.produced+=amount;}
                 }
                 FinishWork(step);
                 dt-=step;
@@ -198,7 +232,7 @@ namespace ShanHe.ThreeD
                 b.remaining=Mathf.Max(0,b.remaining-dt);
                 if(b.remaining>0)continue;
                 if(b.phase==BuildingPhase.Repairing)b.hp=d.maxHealth;
-                else if(b.kind==OutdoorKind.Granary)Stock.Open(b,d.storageCapacity);
+                else if(b.kind==OutdoorKind.Granary)StockFor(b.owner).Open(b,d.storageCapacity);
                 b.phase=b.hp==d.maxHealth?BuildingPhase.Operating:BuildingPhase.Damaged;
             }
         }

@@ -65,6 +65,14 @@ namespace ShanHe.ThreeD
         readonly Dictionary<string,ArmyManager> owners=new Dictionary<string,ArmyManager>();
         readonly List<ArmyData> armies=new List<ArmyData>(10);
         readonly List<string> ended=new List<string>();
+        readonly Dictionary<string,string> priorities=new Dictionary<string,string>();
+        public string Priority(string id)=>priorities.TryGetValue(id,out var v)?v:null;
+        public void Focus(string id,string enemy)
+        {
+            if(enemy==null)priorities.Remove(id);
+            else priorities[id]=enemy;
+        }
+        public bool UnderAttack(string id)=>targets.ContainsValue(id);
         public string Target(string id)=>targets.TryGetValue(id,out var v)?v:null;
         public int Losses(string id)=>losses.TryGetValue(id,out int n)?n:0;
         public bool Engaged(string id)=>targets.ContainsKey(id);
@@ -171,6 +179,8 @@ namespace ShanHe.ThreeD
                 bool preferred=(type==UnitType.SpearInfantry&&enemy==UnitType.Cavalry)||
                     (type==UnitType.Cavalry&&(enemy==UnitType.Archer||b.ArmyState==ArmyState.Retreating));
                 float rank=d-(preferred?stats.range:0);
+                if(Priority(id)==b.ArmyID)rank-=3*stats.range;
+                if(type==UnitType.Archer&&!shot)rank-=5*stats.range;
                 if(rank>=score)continue;
                 best=b;score=rank;ranged=shot;
             }

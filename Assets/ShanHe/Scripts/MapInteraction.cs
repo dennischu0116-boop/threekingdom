@@ -111,9 +111,8 @@ namespace ShanHe.ThreeD
             }
             var site=new HexSite{land=cell.Terrain};
             GUI.Label(new Rect(x,70,224,23),$"格 {h.x}, {h.y}    {site.Description}    {territory.Name(cell.Owner)}",label);
-            string state=cell.HasBuilding?$"建築耐久 {cell.BuildingHealth}":
-                !territory.Capturable(cell)?"地形不可佔領":cell.Claimant==0?"無佔領進度":
-                $"{territory.Name(cell.Claimant)} 佔領 {cell.Progress:F1}%"+(cell.Paused?"   暫停":"");
+            string state=cell.Claimant!=0?$"{territory.Name(cell.Claimant)} 佔領 {cell.Progress:F1}%  {cell.Remaining:F1} 秒"+(cell.Paused?"  暫停":""):
+                !territory.Capturable(cell)?"主城或地形不可佔領":cell.HasBuilding?$"建築耐久 {cell.BuildingHealth}":"無佔領進度";
             GUI.Label(new Rect(x,97,224,22),state,small);
             string scores="";
             foreach(var team in territory.Rules.factions)scores+=$"{team.title} {territory.Score(team.id)}   ";
